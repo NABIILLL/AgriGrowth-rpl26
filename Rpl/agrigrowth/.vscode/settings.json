@@ -60,5 +60,11 @@
   "C_Cpp_Runner.useLinkTimeOptimization": false,
   "C_Cpp_Runner.msvcSecureNoWarnings": false,
   "git.enabled": true,
-  "git.path": "/usr/bin/git"
+  "git.path": "/usr/bin/git",
+  "chat.tools.terminal.autoApprove": {
+    "/^git -C /Users/musannif/Documents/Rpl/agrigrowth remote -v && printf '\\\\n--- status ---\\\\n' && git -C /Users/musannif/Documents/Rpl/agrigrowth status --short --branch && printf '\\\\n--- branch ---\\\\n' && git -C /Users/musannif/Documents/Rpl/agrigrowth branch -vv$/": {
+      "approve": true,
+      "matchCommandLine": true
+    }
+  }
 }

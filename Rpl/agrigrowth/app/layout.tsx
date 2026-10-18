@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import { Toaster } from "react-hot-toast";
 import { ClerkProvider } from '@clerk/nextjs'
+import Script from "next/script";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -35,16 +36,24 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <ClerkProvider>
-      <html
-        lang="en"
-        className={`${geistSans.variable} ${geistMono.variable} ${plusJakartaSans.variable} h-full antialiased`}
-      >
-        <body className="min-h-full flex flex-col overflow-x-hidden">
+    <html
+      lang="en"
+      className={`${geistSans.variable} ${geistMono.variable} ${plusJakartaSans.variable} h-full antialiased`}
+    >
+      <body className="min-h-full flex flex-col overflow-x-hidden">
+        <ClerkProvider>
           {children}
           <Toaster position="top-center" />
-        </body>
-      </html>
-    </ClerkProvider>
+
+          {/* Start of BugPin Widget */}
+          <Script
+            src={process.env.NEXT_PUBLIC_BUGPIN_URL || "http://localhost:7300/widget.js"}
+            data-api-key={process.env.NEXT_PUBLIC_BUGPIN_API_KEY || "proj_00f0bd5c4c4f43bd84f089bca9370608"}
+            strategy="afterInteractive"
+          />
+          {/* End of BugPin Widget */}
+        </ClerkProvider>
+      </body>
+    </html>
   );
 }

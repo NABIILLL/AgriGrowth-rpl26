@@ -78,6 +78,7 @@ export function useUser() {
         const supabaseUuid = clerkUser.publicMetadata?.supabase_uuid as string | undefined;
 
         let data: ProfileRow | null = null;
+        let profileRequestSucceeded = false;
 
         try {
           const profileResponse = await fetch('/api/profile', {
@@ -88,6 +89,7 @@ export function useUser() {
           if (profileResponse.ok) {
             const payload = await profileResponse.json();
             data = payload?.profile || null;
+            profileRequestSucceeded = true;
           } else {
             console.warn('Failed to resolve profile from /api/profile', profileResponse.status);
           }
@@ -97,7 +99,7 @@ export function useUser() {
 
         const profileId = data?.id || supabaseUuid;
 
-        if (!profileId) {
+        if (!profileId && profileRequestSucceeded) {
           const fallbackUser: UserProfile = {
             id: clerkUser.id,
             name: clerkUser.fullName || clerkUser.firstName || email?.split('@')[0] || 'User',
@@ -111,6 +113,10 @@ export function useUser() {
           }
 
           console.warn('Supabase profile not found by Clerk metadata or email');
+          return;
+        }
+
+        if (!profileId) {
           return;
         }
 

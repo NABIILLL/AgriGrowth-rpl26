@@ -87,25 +87,32 @@ export async function GET(request: Request) {
 
   try {
     const supabase = getSupabaseService();
-    const { data, error } = await supabase
-      .from("profiles")
-      .select("*")
-      .eq("id", user.id)
-      .maybeSingle();
+    const { data, error } = await withTimeout(
+      supabase
+        .from("profiles")
+        .select("*")
+        .eq("id", user.id)
+        .maybeSingle(),
+      "Supabase profiles tidak merespons. Cek SUPABASE_SERVICE_ROLE_KEY dan koneksi Supabase."
+    );
 
     if (error) {
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
     if (data) {
-      await syncClerkProfile({
-        id: data.id,
-        name: data.name,
-        role: data.role,
-        phone: data.phone,
-        location: data.location,
-        bio: data.bio,
-      });
+      try {
+        await syncClerkProfile({
+          id: data.id,
+          name: data.name,
+          role: data.role,
+          phone: data.phone,
+          location: data.location,
+          bio: data.bio,
+        });
+      } catch (error) {
+        console.warn("Failed to sync profile metadata to Clerk:", error);
+      }
     }
 
     return NextResponse.json({ profile: data });
