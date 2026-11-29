@@ -232,7 +232,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       <div className="app">
         <aside className={`sidebar${sidebarOpen ? " mobile-open" : ""}`}>
           <div className="sidebar-logo">
-            <AgrigrowthLogo tone="light" showText={false} imageSrc="/logo%202.png" className="h-10 w-[170px] sm:h-11 sm:w-[190px]" />
+            <AgrigrowthLogo tone="light" showText={false} imageSrc="/logo 2.png" className="h-10 w-[170px] sm:h-11 sm:w-[190px]" />
             <div className="env-badge"><div className="env-dot"></div> Production</div>
             <button
               className="sidebar-close-btn"

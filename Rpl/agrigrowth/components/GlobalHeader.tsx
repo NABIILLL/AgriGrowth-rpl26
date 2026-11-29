@@ -37,7 +37,7 @@ export default function GlobalHeader({ variant = "light" }: GlobalHeaderProps) {
       <header className="relative z-50 mx-auto flex w-full max-w-[1440px] items-center justify-between gap-4 px-5 py-6 sm:px-10 lg:px-14">
         {/* Logo */}
         <Link href="/" className={`flex items-center transition ${textHover}`}>
-          <AgrigrowthLogo imageSrc="/logo%202.png" showText={false} className="h-10 w-[170px] sm:h-11 sm:w-[190px]" />
+          <AgrigrowthLogo imageSrc="/logo 2.png" showText={false} className="h-10 w-[170px] sm:h-11 sm:w-[190px]" />
         </Link>
 
         {/* Desktop Nav */}

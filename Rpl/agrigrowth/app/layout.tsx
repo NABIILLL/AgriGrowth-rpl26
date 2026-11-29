@@ -47,8 +47,8 @@ export default function RootLayout({
 
           {/* Start of BugPin Widget */}
           <Script
-            src={process.env.NEXT_PUBLIC_BUGPIN_URL || "http://localhost:7300/widget.js"}
-            data-api-key={process.env.NEXT_PUBLIC_BUGPIN_API_KEY || "proj_00f0bd5c4c4f43bd84f089bca9370608"}
+            src={process.env.NEXT_PUBLIC_BUGPIN_URL || "https://bugpin-kdjk-kel6.malaysiawest.cloudapp.azure.com/widget.js"}
+            data-api-key={process.env.NEXT_PUBLIC_BUGPIN_API_KEY || "proj_553ef79a100a49e9b1e959d70bd275df"}
             strategy="afterInteractive"
           />
           {/* End of BugPin Widget */}

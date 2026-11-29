@@ -18,7 +18,7 @@ export async function GET(req: NextRequest) {
       message: "Template API BugPin berhasil diakses.",
       config: {
         hasApiKey: !!process.env.NEXT_PUBLIC_BUGPIN_API_KEY,
-        bugpinUrl: process.env.NEXT_PUBLIC_BUGPIN_URL || "http://localhost:7300/widget.js",
+        bugpinUrl: process.env.NEXT_PUBLIC_BUGPIN_URL || "https://bugpin-kdjk-kel6.malaysiawest.cloudapp.azure.com/widget.js",
       },
       timestamp: new Date().toISOString(),
     });

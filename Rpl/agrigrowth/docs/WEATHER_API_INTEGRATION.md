@@ -145,9 +145,9 @@ Per hari:
 ```
 User buka Weather Page
     ↓
-useWeather hook initialize dengan default location (Bogor)
+Browser meminta izin lokasi pengguna
     ↓
-Fetch dari Open-Meteo API:
+Jika izin diberikan, koordinat pengguna dipakai untuk fetch dari Open-Meteo API:
   - getCurrentWeather() → current conditions
   - getWeatherForecast() → 7-day forecast
   - getHourlyWeather() → hourly data
@@ -157,16 +157,19 @@ Display data atau error message
 Auto-refresh setiap 10 menit
     ↓
 User bisa:
-  - Klik "Lokasi Saya" → Use geolocation → Fetch data baru
+  - Klik "Lokasi Saya" → minta ulang izin/geolocation → Fetch data baru
+  - Cari lokasi secara manual jika izin lokasi ditolak
   - Klik "Refresh" → Manual fetch data terbaru
 ```
 
 ---
 
-## 🗺️ Lokasi Default
+## 🗺️ Lokasi Awal
 
-- **Latitude:** -6.5951 (Bogor)
-- **Longitude:** 106.8063 (Bogor)
+Halaman tidak lagi menggunakan lokasi default. Saat pertama dibuka, browser meminta
+izin geolocation dan cuaca hanya dimuat setelah koordinat pengguna tersedia. Jika izin
+ditolak, pengguna dapat mencari kota atau daerah secara manual.
+
 - **Timezone:** Asia/Jakarta
 
 ---
@@ -294,4 +297,3 @@ Data cuaca dari Open-Meteo harus di-credit:
 - [ ] Responsive di mobile/tablet/desktop
 - [ ] Loading state tampil saat fetch
 - [ ] Weather emoji sesuai kondisi
-

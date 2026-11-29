@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import {
   getCurrentWeather,
   getWeatherForecast,
@@ -11,8 +11,8 @@ import {
 } from "@/lib/weather";
 
 interface UseWeatherOptions {
-  latitude: number;
-  longitude: number;
+  latitude: number | null;
+  longitude: number | null;
   locationName: string;
 }
 
@@ -43,7 +43,15 @@ export function useWeather({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchWeatherData = async () => {
+  const fetchWeatherData = useCallback(async () => {
+    if (latitude === null || longitude === null) {
+      setLoading(false);
+      setCurrent(null);
+      setForecast([]);
+      setHourly(null);
+      return;
+    }
+
     setLoading(true);
     setError(null);
 
@@ -69,15 +77,24 @@ export function useWeather({
     } finally {
       setLoading(false);
     }
-  };
+  }, [latitude, longitude, locationName]);
 
   useEffect(() => {
-    fetchWeatherData();
+    if (latitude === null || longitude === null) {
+      return;
+    }
+
+    const initialFetch = window.setTimeout(() => {
+      void fetchWeatherData();
+    }, 0);
 
     // Auto-refresh every 10 minutes
     const interval = setInterval(fetchWeatherData, 600000);
-    return () => clearInterval(interval);
-  }, [latitude, longitude, locationName]);
+    return () => {
+      window.clearTimeout(initialFetch);
+      clearInterval(interval);
+    };
+  }, [fetchWeatherData, latitude, longitude]);
 
   return {
     current,

@@ -2,7 +2,7 @@
 
 // Import library, ikon Lucide React, hook pemantau cuaca, dan komponen header global
 import Link from "next/link";
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import {
   Droplets,
   Eye,
@@ -14,6 +14,8 @@ import {
   Sprout,
   SunMedium,
   Wind,
+  Cloud,
+  CloudRain,
 } from "lucide-react";
 
 import { useWeather } from "@/hooks/useWeather";
@@ -43,29 +45,13 @@ const fadeUpVariant: Variants = {
 
 // URL Aset Gambar & Icon Default
 const imgRainHero = "https://images.unsplash.com/photo-1515694346937-94d85e41e6f0?q=80&w=2000&auto=format&fit=crop";
-const imgBrandLogo = "/logo%202.png";
-const imgProfileAvatar = "https://api.iconify.design/lucide:user-circle.svg?color=%23365a1a";
-const imgCloudyIcon = "https://api.iconify.design/lucide:cloud.svg?color=%23365a1a";
-const imgRainIcon = "https://api.iconify.design/lucide:cloud-rain.svg?color=%23365a1a";
-
-// Titik koordinat default (Bogor, Jawa Barat)
-const DEFAULT_LAT = -6.5951;
-const DEFAULT_LON = 106.8063;
-const DEFAULT_LOCATION = "Bogor, Jawa Barat";
-
 const navLinkClass = "hover:opacity-80 transition";
 
 // Fungsi pembantu untuk mencocokkan kode cuaca WMO dengan asset gambar icon
-function getWeatherIconSrc(code: number) {
-  if (code === 0) return imgCloudyIcon;
-  if (code === 1 || code === 2 || code === 3 || code === 45 || code === 48) return imgCloudyIcon;
-  if (code >= 51 && code <= 99) return imgRainIcon;
-  return imgCloudyIcon;
-}
-
 // Sub-komponen pembantu untuk merender icon cuaca berdasarkan kodenya
 function WeatherGlyph({ code, className }: { code: number; className?: string }) {
-  return <img alt="" src={getWeatherIconSrc(code)} className={className} />;
+  const Icon = code >= 51 && code <= 99 ? CloudRain : Cloud;
+  return <Icon aria-hidden className={className} />;
 }
 
 // Fungsi pembantu untuk memformat teks jam
@@ -110,12 +96,13 @@ function getWeatherAccent(code: number) {
 // Komponen utama halaman Informasi Cuaca (WeatherInfo)
 export default function WeatherInfo() {
   // State management untuk menyimpan latitude, longitude, nama lokasi pencarian, status pencarian, dan error gambar
-  const [latitude, setLatitude] = useState(DEFAULT_LAT);
-  const [longitude, setLongitude] = useState(DEFAULT_LON);
-  const [locationName, setLocationName] = useState(DEFAULT_LOCATION);
-  const [searchQuery, setSearchQuery] = useState(DEFAULT_LOCATION);
+  const [latitude, setLatitude] = useState<number | null>(null);
+  const [longitude, setLongitude] = useState<number | null>(null);
+  const [locationName, setLocationName] = useState("Menunggu izin lokasi...");
+  const [searchQuery, setSearchQuery] = useState("");
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
+  const [locationStatus, setLocationStatus] = useState<"requesting" | "ready" | "denied">("requesting");
   const [heroImageFailed, setHeroImageFailed] = useState(false);
 
   // Menggunakan custom hook useWeather untuk memuat data cuaca dari Open-Meteo API secara dinamis
@@ -124,11 +111,6 @@ export default function WeatherInfo() {
     longitude,
     locationName,
   });
-
-  // Sinkronisasi teks pencarian ketika nama lokasi berubah
-  useEffect(() => {
-    setSearchQuery(locationName);
-  }, [locationName]);
 
   // useMemo memetakan data prediksi cuaca per jam secara berkala untuk 7 jam ke depan
   const hourlyItems = useMemo(() => {
@@ -156,18 +138,22 @@ export default function WeatherInfo() {
     ? `${current.condition}. ${current.temperature}°C`
     : "Memuat cuaca...";
 
-  // Handler untuk mendeteksi posisi koordinat pengguna melalui Geolocation API bawaan browser
-  const handleGetLocation = () => {
+  // Meminta izin lokasi sebelum mengambil data cuaca agar tidak menggunakan lokasi default.
+  const handleGetLocation = useCallback(() => {
     if (!navigator.geolocation) {
-      alert("Browser Anda tidak mendukung Geolocation");
+      setLocationStatus("denied");
+      setSearchError("Browser Anda tidak mendukung pengambilan lokasi. Cari lokasi secara manual.");
       return;
     }
 
+    setLocationStatus("requesting");
+    setSearchError(null);
     navigator.geolocation.getCurrentPosition(
       (position) => {
         const { latitude: lat, longitude: lon } = position.coords;
         setLatitude(lat);
         setLongitude(lon);
+        setLocationStatus("ready");
 
         // Geocoding terbalik (Reverse Geocoding) menggunakan Nominatim OpenStreetMap API untuk mengambil nama kotanya
         (async () => {
@@ -198,10 +184,21 @@ export default function WeatherInfo() {
       },
       (geoError) => {
         console.error("Geolocation error:", geoError);
-        alert("Tidak dapat mengakses lokasi Anda");
+        setLocationStatus("denied");
+        setSearchError(
+          geoError.code === geoError.PERMISSION_DENIED
+            ? "Izin lokasi ditolak. Izinkan akses lokasi di browser atau cari lokasi secara manual."
+            : "Lokasi Anda tidak dapat ditemukan. Coba lagi atau cari lokasi secara manual."
+        );
       }
     );
-  };
+  }, []);
+
+  // Minta izin lokasi saat halaman pertama kali dibuka, bukan memakai lokasi Bogor sebagai fallback.
+  useEffect(() => {
+    const requestTimer = window.setTimeout(handleGetLocation, 0);
+    return () => window.clearTimeout(requestTimer);
+  }, [handleGetLocation]);
 
   // Handler untuk memicu pencarian geolokasi nama kota berdasarkan input pencarian user (menggunakan Nominatim search)
   const handleSearchLocation = async (event: FormEvent<HTMLFormElement>) => {
@@ -236,6 +233,8 @@ export default function WeatherInfo() {
       setLatitude(Number(place.lat));
       setLongitude(Number(place.lon));
       setLocationName(place.display_name.split(",").slice(0, 4).join(", "));
+      setLocationStatus("ready");
+      setSearchError(null);
     } catch (searchLocationError) {
       console.error("Location search error:", searchLocationError);
       setSearchError("Gagal mencari lokasi. Coba nama kota yang lebih spesifik.");
@@ -285,10 +284,10 @@ export default function WeatherInfo() {
                   </div>
                 </div>
                 <div className="absolute right-12 bottom-8 animate-pulse opacity-40">
-                  <img alt="" src={imgCloudyIcon} className="h-16 w-16 object-contain" />
+                  <WeatherGlyph code={1} className="h-16 w-16" />
                 </div>
                 <div className="absolute left-1/3 top-1/4 animate-pulse opacity-45">
-                  <img alt="" src={imgRainIcon} className="h-14 w-14 object-contain" />
+                  <WeatherGlyph code={51} className="h-14 w-14" />
                 </div>
               </div>
             ) : (
@@ -309,10 +308,10 @@ export default function WeatherInfo() {
                   </div>
                 </div>
                 <div className="absolute right-12 top-14 motion-safe:animate-pulse opacity-50">
-                  <img alt="" src={imgCloudyIcon} className="h-14 w-14 object-contain" />
+                  <WeatherGlyph code={1} className="h-14 w-14" />
                 </div>
                 <div className="absolute right-28 bottom-12 motion-safe:animate-pulse opacity-55" style={{ animationDelay: "0.8s" }}>
-                  <img alt="" src={imgRainIcon} className="h-12 w-12 object-contain" />
+                  <WeatherGlyph code={51} className="h-12 w-12" />
                 </div>
               </>
             )}
@@ -350,7 +349,7 @@ export default function WeatherInfo() {
           </button>
         </motion.form>
 
-        {/* Banner Pesan Kesalahan Pencarian */}
+        {/* Banner Pesan Kesalahan Lokasi atau Pencarian */}
         {searchError ? (
           <motion.div variants={fadeUpVariant} className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
             {searchError}
@@ -361,7 +360,9 @@ export default function WeatherInfo() {
         <motion.div variants={fadeUpVariant} className="rounded-[50px] bg-[#365a1a] px-6 py-5 text-center text-[16px] font-semibold text-[#d7e4cd] shadow-[0_16px_40px_rgba(54,90,26,0.16)] sm:text-[18px]">
           <div className="flex items-center justify-center gap-2">
             <MapPin className="h-5 w-5 shrink-0" strokeWidth={2.1} />
-            <span className="max-w-full truncate">{locationName}</span>
+            <span className="max-w-full truncate">
+              {locationStatus === "requesting" ? "Meminta izin lokasi..." : locationName}
+            </span>
           </div>
         </motion.div>
 
@@ -378,7 +379,15 @@ export default function WeatherInfo() {
             </div>
           </div>
 
-          {loading ? (
+          {locationStatus === "requesting" ? (
+            <div className="flex min-h-[140px] items-center justify-center px-4 text-center text-[16px] font-semibold text-[#365a1a]/70">
+              Izinkan akses lokasi untuk menampilkan cuaca di sekitar Anda.
+            </div>
+          ) : locationStatus === "denied" && !current ? (
+            <div className="flex min-h-[140px] items-center justify-center px-4 text-center text-[16px] font-semibold text-[#365a1a]/70">
+              Pilih &quot;Lokasi Saya&quot; atau cari kota untuk melihat cuaca.
+            </div>
+          ) : loading ? (
             <div className="flex min-h-[140px] items-center justify-center text-[16px] font-semibold text-[#365a1a]/70">
               Memuat prediksi per jam...
             </div>
